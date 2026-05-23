@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoTemporal — Temporal Crypto Forecasting Dashboard</title>
+  <style>
+    :root {
+      --primary: #6366F1;
+      --secondary: #EC4899;
+      --accent: #14B8A6;
+      --bg: #0C0A1D;
+      --surface: #1A1730;
+      --surface-2: #211d3d;
+      --text: #F1F5F9;
+      --muted: #6B7280;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --info: #3B82F6;
+      --border: rgba(255,255,255,0.08);
+      --grid: rgba(107, 114, 128, 0.12);
+      --card-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      --radius: 12px;
+      --page-max: 1280px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(99,102,241,0.16), transparent 32%),
+        radial-gradient(circle at top right, rgba(236,72,153,0.14), transparent 24%),
+        linear-gradient(180deg, #0c0a1d 0%, #090815 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, h4, .brand-title {
+      font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    p { margin: 0; color: var(--text); }
+    small, .small { color: var(--muted); }
+    button, input, select { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 18px;
+      border-right: 1px solid var(--border);
+      background: rgba(12,10,29,0.88);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 10px 30px rgba(99,102,241,0.28);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 10px;
+      transform: rotate(45deg);
+    }
+
+    .brand-mark::after {
+      inset: 14px;
+      border-color: rgba(20,184,166,0.75);
+    }
+
+    .brand-title { font-size: 1.15rem; font-weight: 700; }
+    .brand-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .nav, .status-stack, .sidebar-footer {
+      display: grid;
+      gap: 10px;
+    }
+
+    .nav a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      color: #d6ddf5;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .nav a:hover, .nav a.active {
+      background: rgba(99,102,241,0.12);
+      border-color: rgba(99,102,241,0.24);
+      color: white;
+    }
+
+    .pill, .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-success { background: rgba(16,185,129,0.14); color: var(--success); }
+    .badge-warning { background: rgba(245,158,11,0.14); color: var(--warning); }
+    .badge-error { background: rgba(239,68,68,0.14); color: var(--error); }
+    .badge-info { background: rgba(59,130,246,0.14); color: var(--info); }
+    .badge-accent { background: rgba(20,184,166,0.14); color: var(--accent); }
+
+    .status-card {
+      background: linear-gradient(180deg, rgba(26,23,48,0.96), rgba(26,23,48,0.84));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .agent-mini {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .agent-mini:last-child { border-bottom: 0; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .main {
+      padding: 24px;
+    }
+
+    .container {
+      max-width: var(--page-max);
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .hero {
+      background:
+        linear-gradient(135deg, rgba(99,102,241,0.18), rgba(236,72,153,0.14)),
+        rgba(26,23,48,0.72);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      top: -80px;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(20,184,166,0.18), transparent 65%);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      color: #c7d2fe;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 4vw, 3.3rem);
+      line-height: 1.08;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: #c7cbe0;
+      max-width: 720px;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover { opacity: 0.92; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: rgba(107,114,128,0.25);
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(99,102,241,0.4);
+      background: rgba(99,102,241,0.08);
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: rgba(26,23,48,0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      transition: all 0.2s ease;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card:hover {
+      border-color: rgba(99,102,241,0.25);
+    }
+
+    .stat-card .value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin: 8px 0 6px;
+    }
+
+    .grid-4, .grid-3, .grid-2 {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head p { color: var(--muted); font-size: 14px; }
+
+    .timeline-wrap {
+      display: grid;
+      gap: 18px;
+    }
+
+    .timeline-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .range-block {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .timeline-labels {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .timeline-track {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 10px;
+    }
+
+    .time-node {
+      position: relative;
+      padding: 14px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      min-height: 96px;
+    }
+
+    .time-node.active {
+      border-color: rgba(99,102,241,0.45);
+      background: linear-gradient(180deg, rgba(99,102,241,0.16), rgba(26,23,48,0.92));
+    }
+
+    .time-node .hour { font-size: 12px; color: var(--muted); }
+    .time-node .scenario { margin-top: 10px; font-weight: 600; }
+    .time-node .delta { margin-top: 8px; font-size: 14px; }
+
+    .forecast-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+    }
+
+    .chart-shell {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(12,10,29,0.55);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .chart-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .legend span::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      background: currentColor;
+    }
+
+    .scenario-cards {
+      display: grid;
+      gap: 12px;
+    }
+
+    .scenario-card {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.02);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .scenario-card:hover, .scenario-card.active {
+      border-color: rgba(99,102,241,0.35);
+      transform: translateY(-1px);
+      background: rgba(99,102,241,0.08);
+    }
+
+    .scenario-card .topline {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .signal-matrix {
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(107,114,128,0.08);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .heat {
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 700;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .heat.bull { background: rgba(16,185,129,0.14); color: var(--success); }
+    .heat.neutral { background: rgba(59,130,246,0.14); color: var(--info); }
+    .heat.warn { background: rgba(245,158,11,0.14); color: var(--warning); }
+    .heat.bear { background: rgba(239,68,68,0.14); color: var(--error); }
+
+    .calendar-list, .agent-output-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .event-item, .output-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: start;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .event-time, .output-agent {
+      font-family: "Fira Code", ui-monospace, monospace;
+      color: #c7d2fe;
+      font-size: 13px;
+      padding-top: 2px;
+    }
+
+    .output-item {
+      grid-template-columns: 140px 1fr;
+    }
+
+    .agent-output-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .meter {
+      height: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.06);
+      margin-top: 8px;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 8px 0 24px;
+    }
+
+    .muted { color: var(--muted); }
+    .positive { color: var(--success); }
+    .negative { color: var(--error); }
+    .warning { color: var(--warning); }
+    .mono { font-family: "Fira Code", ui-monospace, monospace; }
+
+    @media (max-width: 1200px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .forecast-layout, .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .main { padding: 16px; }
+      .hero, .card { padding: 18px; }
+      .grid-4, .grid-3, .grid-2, .timeline-track { grid-template-columns: 1fr; }
+      .hero-stats { grid-template-columns: 1fr 1fr; }
+      .event-item, .output-item { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Sidebar navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <div class="brand-title">CryptoTemporal</div>
+          <div class="brand-sub">Temporal market intelligence</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="#overview" class="active"><span>Workflow Timeline</span><span class="badge badge-info">Live</span></a>
+        <a href="#forecast"><span>Strategy Monitor</span><span class="badge badge-accent">3 scenarios</span></a>
+        <a href="#agents"><span>Performance Judge</span><span class="badge badge-warning">Review</span></a>
+        <a href="#signals"><span>Market Scanner</span><span class="badge badge-success">50+ venues</span></a>
+        <a href="#settings"><span>Settings</span><span class="badge badge-info">Demo</span></a>
+      </nav>
+
+      <div class="status-stack">
+        <div class="status-card">
+          <div class="section-head" style="margin-bottom:10px">
+            <h4>Agent Status</h4>
+          </div>
+          <div class="agent-mini"><span><span class="dot" style="color:var(--accent)"></span>Orchestrator</span><span class="badge badge-success">Healthy</span></div>
+          <div class="agent-mini"><span><span class="dot" style="color:var(--info)"></span>Market Scanner</span><span class="badge badge-success">Streaming</span></div>
+          <div class="agent-mini"><span><span class="dot" style="color:var(--primary)"></span>Pattern Recognizer</span><span class="badge badge-info">Queued</span></div>
+          <div class="agent-mini"><span><span class="dot" style="color:var(--secondary)"></span>News Interpreter</span><span class="badge badge-success">Active</span></div>
+          <div class="agent-mini"><span><span class="dot" style="color:var(--warning)"></span>Risk Controller</span><span class="badge badge-warning">Watch</span></div>
+        </div>
+
+        <div class="status-card">
+          <h4 style="margin-bottom:8px">Token Budget</h4>
+          <div class="small">Projected daily usage</div>
+          <div class="value" style="font-size:1.6rem;font-weight:700;margin:10px 0 4px;">19.8M</div>
+          <div class="meter" aria-label="Token utilization"><span style="width:99%"></span></div>
+          <div class="small" style="margin-top:8px;">600M monthly forecast • SQLite tracked</div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer" id="settings">
+        <div class="status-card">
+          <h4 style="margin-bottom:8px">Environment</h4>
+          <div class="small">Temporal workflow mode</div>
+          <div style="margin-top:10px" class="badge badge-accent">Autonomous • 24/7</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="container">
+        <section class="hero" id="overview">
+          <div class="hero-grid">
+            <div>
+              <div class="eyebrow">24/7 multi-agent crypto trading stack</div>
+              <h1>Forecasting, regime shifts, and temporal workflow control in one command center.</h1>
+              <p>
+                CryptoTemporal coordinates 8 specialized agents across deterministic execution and LLM reasoning to monitor market structure, interpret news flow, select strategies, and manage portfolio risk continuously.
+              </p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" type="button">Launch Simulation</button>
+                <button class="btn btn-secondary" type="button">Export Agent Brief</button>
+              </div>
+            </div>
+            <div class="hero-stats">
+              <div class="card stat-card">
+                <div class="small">Pipeline Throughput</div>
+                <div class="value">1,248</div>
+                <div class="positive">+14.2% vs target</div>
+              </div>
+              <div class="card stat-card">
+                <div class="small">Agent Accuracy</div>
+                <div class="value">87.4%</div>
+                <div class="positive">Above 85% threshold</div>
+              </div>
+              <div class="card stat-card">
+                <div class="small">Latency</div>
+                <div class="value">3.8s</div>
+                <div class="small">end-to-end workflow</div>
+              </div>
+              <div class="card stat-card">
+                <div class="small">Portfolio Drawdown</div>
+                <div class="value">-2.1%</div>
+                <div class="warning">Risk controller tightening</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid-4" aria-label="Top metrics">
+          <div class="card">
+            <div class="small">BTC 24h Forecast Bias</div>
+            <h3 style="margin-top:8px">Bullish continuation</h3>
+            <p class="small" style="margin-top:8px">Probability 62% • resistance retest at 68.9k</p>
+          </div>
+          <div class="card">
+            <div class="small">ETH Regime</div>
+            <h3 style="margin-top:8px">Range with upside skew</h3>
+            <p class="small" style="margin-top:8px">Funding normalized after CPI spillover</p>
+          </div>
+          <div class="card">
+            <div class="small">Cross-Exchange Spread</div>
+            <h3 style="margin-top:8px">19 bps anomaly</h3>
+            <p class="small" style="margin-top:8px">Detected on Binance / Bybit / OKX basket</p>
+          </div>
+          <div class="card">
+            <div class="small">Uptime</div>
+            <h3 style="margin-top:8px">99.62%</h3>
+            <p class="small" style="margin-top:8px">Last failover 07:14 UTC • auto-recovered</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>Workflow Timeline</h2>
+              <p>Navigate temporal market states and see how the forecasting stack updates through the day.</p>
+            </div>
+            <div class="badge badge-info" id="selectedWindowBadge">Window: T+12h</div>
+          </div>
+          <div class="timeline-wrap">
+            <div class="timeline-top">
+              <div class="range-block">
+                <label for="timeSlider" class="small">Forecast horizon</label>
+                <input id="timeSlider" type="range" min="0" max="7" step="1" value="3" aria-label="Forecast horizon timeline slider" />
+                <div class="timeline-labels">
+                  <span>Now</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span><span>36h</span><span>48h</span><span>72h</span>
+                </div>
+              </div>
+              <div>
+                <div class="small">Current regime</div>
+                <div style="font-size:1.25rem;font-weight:700; margin-top:6px;" id="timelineRegime">Expansion with event risk</div>
+              </div>
+            </div>
+            <div class="timeline-track" id="timelineTrack"></div>
+          </div>
+        </section>
+
+        <section class="forecast-layout" id="forecast">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Forecast Curves</h2>
+                <p>Scenario-aware path projection for BTC perpetuals with confidence bands.</p>
+              </div>
+              <div class="badge badge-accent" id="scenarioBadge">Base scenario selected</div>
+            </div>
+            <div class="chart-shell">
+              <div class="chart-meta">
+                <div>
+                  <div style="font-weight:700">BTC/USD 72h Path Projection</div>
+                  <div class="small" id="chartCaption">Base case expects grind higher into liquidity pocket near 69.4k.</div>
+                </div>
+                <div class="legend">
+                  <span style="color:var(--primary)">Forecast path</span>
+                  <span style="color:var(--accent)">Observed trend</span>
+                  <span style="color:var(--secondary)">Confidence band</span>
+                </div>
+              </div>
+              <svg id="forecastSvg" viewBox="0 0 760 320" width="100%" role="img" aria-label="Forecast chart placeholder with sample data">
+                <rect x="0" y="0" width="760" height="320" rx="14" fill="rgba(12,10,29,0.38)"></rect>
+                <g stroke="var(--grid)" stroke-width="1">
+                  <line x1="50" y1="40" x2="50" y2="280"></line>
+                  <line x1="50" y1="280" x2="710" y2="280"></line>
+                  <line x1="50" y1="80" x2="710" y2="80"></line>
+                  <line x1="50" y1="120" x2="710" y2="120"></line>
+                  <line x1="50" y1="160" x2="710" y2="160"></line>
+                  <line x1="50" y1="200" x2="710" y2="200"></line>
+                  <line x1="50" y1="240" x2="710" y2="240"></line>
+                </g>
+                <g fill="#6B7280" font-size="12" font-family="Inter, sans-serif">
+                  <text x="18" y="284">64k</text>
+                  <text x="18" y="244">65k</text>
+                  <text x="18" y="204">66k</text>
+                  <text x="18" y="164">67k</text>
+                  <text x="18" y="124">68k</text>
+                  <text x="18" y="84">69k</text>
+                  <text x="50" y="304">Now</text>
+                  <text x="180" y="304">12h</text>
+                  <text x="310" y="304">24h</text>
+                  <text x="440" y="304">36h</text>
+                  <text x="570" y="304">48h</text>
+                  <text x="680" y="304">72h</text>
+                </g>
+                <path id="bandPath" d="" fill="rgba(236,72,153,0.12)"></path>
+                <path d="M50 228 C90 220, 120 214, 170 208 S260 190, 310 186 S410 175, 470 168" fill="none" stroke="#14B8A6" stroke-width="3" stroke-linecap="round"></path>
+                <path id="forecastPath" d="" fill="none" stroke="#6366F1" stroke-width="4" stroke-linecap="round"></path>
+                <g id="forecastPoints"></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Scenario Cards</h2>
+                <p>Choose the path that best reflects catalyst, volatility, and liquidity assumptions.</p>
+              </div>
+            </div>
+            <div class="scenario-cards" id="scenarioCards"></div>
+          </div>
+        </section>
+
+        <section class="grid-2" id="signals">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Signal Matrix</h2>
+                <p>Multi-agent confidence by asset, timeframe, and risk condition.</p>
+              </div>
+              <div class="badge badge-success">Scanner synchronized</div>
+            </div>
+            <div class="signal-matrix">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th>1H</th>
+                    <th>4H</th>
+                    <th>1D</th>
+                    <th>News</th>
+                    <th>Risk</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>BTC</td><td><div class="heat bull">+0.81</div></td><td><div class="heat bull">+0.67</div></td><td><div class="heat neutral">+0.22</div></td><td><div class="heat neutral">Mixed</div></td><td><div class="heat warn">Elevated</div></td></tr>
+                  <tr><td>ETH</td><td><div class="heat neutral">+0.31</div></td><td><div class="heat bull">+0.54</div></td><td><div class="heat neutral">+0.18</div></td><td><div class="heat bull">Positive</div></td><td><div class="heat neutral">Stable</div></td></tr>
+                  <tr><td>SOL</td><td><div class="heat bull">+0.74</div></td><td><div class="heat warn">+0.09</div></td><td><div class="heat bear">-0.26</div></td><td><div class="heat warn">Speculative</div></td><td><div class="heat warn">High beta</div></td></tr>
+                  <tr><td>ARB</td><td><div class="heat bear">-0.42</div></td><td><div class="heat bear">-0.37</div></td><td><div class="heat warn">-0.11</div></td><td><div class="heat bear">Negative</div></td><td><div class="heat bull">Hedged</div></td></tr>
+                  <tr><td>LINK</td><td><div class="heat neutral">+0.12</div></td><td><div class="heat bull">+0.48</div></td><td><div class="heat bull">+0.39</div></td><td><div class="heat bull">Catalyst</div></td><td><div class="heat neutral">Normal</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Event Calendar</h2>
+                <p>Macro and crypto catalysts influencing near-term path selection.</p>
+              </div>
+              <div class="badge badge-warning">4 high-impact items</div>
+            </div>
+            <div class="calendar-list">
+              <div class="event-item">
+                <div class="event-time">09:30 UTC</div>
+                <div>
+                  <div style="font-weight:700">US Spot ETF flow print</div>
+                  <div class="small">News Interpreter expects directional amplification if net inflows exceed $220M.</div>
+                </div>
+                <div class="badge badge-info">Macro/Flow</div>
+              </div>
+              <div class="event-item">
+                <div class="event-time">13:00 UTC</div>
+                <div>
+                  <div style="font-weight:700">Large token unlock basket</div>
+                  <div class="small">Risk Controller flags SOL-adjacent volatility spillover across majors.</div>
+                </div>
+                <div class="badge badge-warning">Supply</div>
+              </div>
+              <div class="event-item">
+                <div class="event-time">18:00 UTC</div>
+                <div>
+                  <div style="font-weight:700">Fed speaker cluster</div>
+                  <div class="small">Strategy Selector may reduce leverage ahead of correlated rate volatility.</div>
+                </div>
+                <div class="badge badge-error">High impact</div>
+              </div>
+              <div class="event-item">
+                <div class="event-time">22:15 UTC</div>
+                <div>
+                  <div style="font-weight:700">Asia open liquidity transition</div>
+                  <div class="small">Pattern Recognizer sees breakout probability rise if BTC reclaims prior session high.</div>
+                </div>
+                <div class="badge badge-success">Session shift</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="agents">
+          <div class="section-head">
+            <div>
+              <h2>Agent Outputs</h2>
+              <p>Condensed reasoning snapshots from the deterministic and LLM layers.</p>
+            </div>
+            <div class="badge badge-info">8 agents coordinated</div>
+          </div>
+          <div class="agent-output-list">
+            <div class="output-item">
+              <div class="output-agent">Agent 1<br>Orchestrator</div>
+              <div>
+                <div class="agent-output-title"><strong>Workflow branch selected: event-aware trend continuation</strong><span class="badge badge-success">Confidence 0.94</span></div>
+                <div class="small">Retry budget intact. Parallel fan-out initiated for scanner, pattern, news, and risk tasks on the T+12h horizon.</div>
+              </div>
+            </div>
+            <div class="output-item">
+              <div class="output-agent">Agent 2<br>Scanner</div>
+              <div>
+                <div class="agent-output-title"><strong>Cross-exchange liquidity thickening above 68.7k</strong><span class="badge badge-info">Confidence 0.88</span></div>
+                <div class="small">Observed increased resting asks but no aggressive sell program. Basis remains constructive across 50+ exchange feeds.</div>
+              </div>
+            </div>
+            <div class="output-item">
+              <div class="output-agent">Agent 3<br>Pattern</div>
+              <div>
+                <div class="agent-output-title"><strong>Ascending triangle remains valid on 4H BTC</strong><span class="badge badge-success">Confidence 0.83</span></div>
+                <div class="small">Invalidation only if price loses 66.9k with expanding negative delta. Breakout trigger sits near prior swing high liquidity.</div>
+              </div>
+            </div>
+            <div class="output-item">
+              <div class="output-agent">Agent 4<br>News</div>
+              <div>
+                <div class="agent-output-title"><strong>Headline tone supportive, but fragile into Fed commentary</strong><span class="badge badge-warning">Confidence 0.76</span></div>
+                <div class="small">ETF chatter and stablecoin mint flow are net positive; macro remarks could reverse momentum if yields spike.</div>
+              </div>
+            </div>
+            <div class="output-item">
+              <div class="output-agent">Agent 5-8<br>Strategy/Risk</div>
+              <div>
+                <div class="agent-output-title"><strong>Recommended posture: long bias with capped leverage and reactive hedging</strong><span class="badge badge-accent">Portfolio mode</span></div>
+                <div class="small">Position Manager suggests staggered entries. Performance Judge recommends narrower stop calibration. Risk Controller caps gross exposure at 1.8x until event window clears.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="footer-note">Prototype UI only — self-contained single-file dashboard with realistic sample data and SVG forecast placeholders.</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const timelineData = [
+      { label: 'Now', hour: 'T+0h', title: 'Liquidity build', delta: '+0.2%', regime: 'Balanced accumulation' },
+      { label: '6h', hour: 'T+6h', title: 'Trend probe', delta: '+0.6%', regime: 'Breakout testing' },
+      { label: '12h', hour: 'T+12h', title: 'Event risk', delta: '+1.1%', regime: 'Expansion with event risk' },
+      { label: '18h', hour: 'T+18h', title: 'Compression', delta: '-0.3%', regime: 'Volatility compression' },
+      { label: '24h', hour: 'T+24h', title: 'Follow-through', delta: '+1.8%', regime: 'Trend continuation' },
+      { label: '36h', hour: 'T+36h', title: 'Profit taking', delta: '-0.7%', regime: 'Distribution watch' },
+      { label: '48h', hour: 'T+48h', title: 'Rotation', delta: '+0.4%', regime: 'Sector rotation' },
+      { label: '72h', hour: 'T+72h', title: 'Reset window', delta: '+1.3%', regime: 'New cycle setup' }
+    ];
+
+    const scenarios = [
+      {
+        id: 'base',
+        name: 'Base Case',
+        probability: '62%',
+        outlook: 'Gradual upside into 69.4k before macro-driven pause.',
+        risk: 'Medium',
+        badge: 'Most likely',
+        caption: 'Base case expects grind higher into liquidity pocket near 69.4k.',
+        path: 'M50 226 C120 218, 170 210, 240 198 S360 182, 430 172 S560 146, 700 122',
+        band: 'M50 212 C120 206, 170 198, 240 188 S360 170, 430 160 S560 132, 700 108 L700 136 C560 160, 500 166, 430 178 S310 194, 240 208 S120 228, 50 240 Z'
+      },
+      {
+        id: 'bull',
+        name: 'Breakout Extension',
+        probability: '24%',
+        outlook: 'ETF inflows plus Asia-session momentum trigger sharp continuation.',
+        risk: 'High',
+        badge: 'Convex upside',
+        caption: 'Bull case assumes catalyst alignment and aggressive trend expansion above 70k.',
+        path: 'M50 226 C110 222, 170 214, 230 196 S350 162, 420 142 S560 104, 700 82',
+        band: 'M50 210 C110 208, 170 200, 230 182 S350 148, 420 128 S560 90, 700 66 L700 100 C560 118, 500 126, 420 154 S300 186, 230 206 S110 232, 50 242 Z'
+      },
+      {
+        id: 'bear',
+        name: 'Volatility Reversal',
+        probability: '14%',
+        outlook: 'Macro surprise and thin liquidity force retrace into 65.8k support.',
+        risk: 'Controlled',
+        badge: 'Tail hedge',
+        caption: 'Bear case prices in hawkish commentary, leverage unwind, and support retest.',
+        path: 'M50 226 C120 222, 180 220, 240 224 S360 236, 430 244 S560 252, 700 258',
+        band: 'M50 212 C120 210, 180 208, 240 212 S360 226, 430 232 S560 240, 700 244 L700 272 C560 268, 500 262, 430 256 S300 242, 240 236 S120 232, 50 242 Z'
+      }
+    ];
+
+    const timelineTrack = document.getElementById('timelineTrack');
+    const timeSlider = document.getElementById('timeSlider');
+    const timelineRegime = document.getElementById('timelineRegime');
+    const selectedWindowBadge = document.getElementById('selectedWindowBadge');
+    const scenarioCards = document.getElementById('scenarioCards');
+    const scenarioBadge = document.getElementById('scenarioBadge');
+    const chartCaption = document.getElementById('chartCaption');
+    const forecastPath = document.getElementById('forecastPath');
+    const bandPath = document.getElementById('bandPath');
+    const forecastPoints = document.getElementById('forecastPoints');
+
+    let activeScenario = 'base';
+
+    function renderTimeline(index) {
+      timelineTrack.innerHTML = timelineData.map((item, i) => `
+        <div class="time-node ${i === index ? 'active' : ''}" aria-current="${i === index ? 'true' : 'false'}">
+          <div class="hour">${item.hour}</div>
+          <div class="scenario">${item.title}</div>
+          <div class="delta ${item.delta.startsWith('-') ? 'negative' : 'positive'}">${item.delta}</div>
+          <div class="small" style="margin-top:8px">${item.regime}</div>
+        </div>
+      `).join('');
+
+      timelineRegime.textContent = timelineData[index].regime;
+      selectedWindowBadge.textContent = `Window: ${timelineData[index].hour}`;
+    }
+
+    function renderScenarioCards() {
+      scenarioCards.innerHTML = scenarios.map(s => `
+        <button class="scenario-card ${s.id === activeScenario ? 'active' : ''}" data-scenario="${s.id}" type="button" aria-pressed="${s.id === activeScenario}">
+          <div class="topline">
+            <strong>${s.name}</strong>
+            <span class="badge ${s.id === 'bear' ? 'badge-warning' : s.id === 'bull' ? 'badge-success' : 'badge-info'}">${s.probability}</span>
+          </div>
+          <div class="small" style="margin-bottom:8px">${s.outlook}</div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span class="badge badge-accent">${s.badge}</span>
+            <span class="small">Risk: ${s.risk}</span>
+          </div>
+        </button>
+      `).join('');
+
+      scenarioCards.querySelectorAll('[data-scenario]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeScenario = btn.dataset.scenario;
+          updateScenario();
+        });
+      });
+    }
+
+    function renderPoints(pathType) {
+      const pointsMap = {
+        base: [[50,226],[160,212],[280,192],[430,172],[570,146],[700,122]],
+        bull: [[50,226],[160,214],[280,178],[430,142],[570,104],[700,82]],
+        bear: [[50,226],[160,220],[280,228],[430,244],[570,252],[700,258]]
+      };
+      const colorMap = { base: '#6366F1', bull: '#10B981', bear: '#EF4444' };
+      forecastPoints.innerHTML = pointsMap[pathType].map(([x,y]) =>
+        `<circle cx="${x}" cy="${y}" r="4.5" fill="${colorMap[pathType]}" stroke="#0C0A1D" stroke-width="2"></circle>`
+      ).join('');
+    }
+
+    function updateScenario() {
+      const selected = scenarios.find(s => s.id === activeScenario);
+      scenarioBadge.textContent = `${selected.name} selected`;
+      chartCaption.textContent = selected.caption;
+      forecastPath.setAttribute('d', selected.path);
+      forecastPath.setAttribute('stroke', activeScenario === 'bull' ? '#10B981' : activeScenario === 'bear' ? '#EF4444' : '#6366F1');
+      bandPath.setAttribute('d', selected.band);
+      bandPath.setAttribute('fill', activeScenario === 'bull' ? 'rgba(16,185,129,0.12)' : activeScenario === 'bear' ? 'rgba(239,68,68,0.12)' : 'rgba(236,72,153,0.12)');
+      renderPoints(activeScenario);
+      renderScenarioCards();
+    }
+
+    timeSlider.addEventListener('input', (e) => {
+      renderTimeline(Number(e.target.value));
+    });
+
+    renderTimeline(Number(timeSlider.value));
+    updateScenario();
+  </script>
+</body>
+</html>
